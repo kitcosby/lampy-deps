@@ -2,7 +2,7 @@ Living document — update these diagrams when adding features.
 
 # lampy-deps — Architecture
 
-lampy-deps is the build-dependency supply point for the Lampy single-image build. Its git tree holds only `README.md` and `docs/architecture.md` — but the repo is **not** empty where it counts: the actual dependency payloads live in the **`build-deps-v1` release** (created 2026-09-27): 7 split tar part files — 3 parts of `wheelhouse.tar` (Python wheelhouse, ~3.3 GB) and 4 parts of `ollama-donor.tar` (Ollama distribution mirror, ~5 GB). The repo description is the retrieval procedure: *"Get all .partNN files from the build-deps-v1 release, concatenate in order."* The tarballs expand to the `wheelhouse/` and `ollama-donor/` directories the lampy-single Dockerfile expects in its build context.
+lampy-deps is the build-dependency supply point for the Lampy single-image build. Its git tree holds only `README.md` and `docs/architecture.md` — but the repo is **not** empty where it counts: the actual dependency payloads live in the **`build-deps-v1` release on GitHub** (created 2026-09-27): 7 split tar part files — 3 parts of `wheelhouse.tar` (Python wheelhouse, ~3.3 GB) and 4 parts of `ollama-donor.tar` (Ollama distribution mirror, ~5 GB). The repo description is the retrieval procedure: *"Get all .partNN files from the build-deps-v1 release, concatenate in order."* The tarballs expand to the `wheelhouse/` and `ollama-donor/` directories the lampy-single Dockerfile expects in its build context.
 
 ## 1. Context diagram (level 0)
 
@@ -11,6 +11,7 @@ flowchart LR
     E1["Kit"]
     E2["lampy-single image build"]
     E3["Upstream package sources"]
+    E4["GitHub (external hosting system)"]
 
     subgraph SYS["lampy-deps (system boundary)"]
         S0("lampy-deps dependency store")
@@ -18,8 +19,9 @@ flowchart LR
 
     E3 -->|"pinned PyPI wheels and Ollama binaries"| S0
     E1 -->|"staged tar part files and release metadata"| S0
-    S0 -->|"wheelhouse.tar.part00-02 and ollama-donor.tar.part00-03"| E2
-    S0 -->|"fetch instructions (repo description)"| E2
+    S0 -->|"publishes build-deps-v1 release with 7 assets"| E4
+    E4 -->|"wheelhouse.tar.part00-02 and ollama-donor.tar.part00-03 (release downloads)"| E2
+    E4 -->|"fetch instructions (repo description)"| E2
 ```
 
 ## 2. Level-1 data flow diagram
@@ -33,7 +35,10 @@ flowchart LR
     P2("2.0 Publish release")
     P3("3.0 Serve release downloads")
     D1[("D1 Staged part files")]
-    D2[("D2 build-deps-v1 release assets")]
+
+    subgraph GH["GitHub (external hosting system)"]
+        D2[("D2 build-deps-v1 release assets (external store)")]
+    end
 
     E3 -->|"pinned PyPI wheels"| P1
     E3 -->|"pinned Ollama image binaries"| P1
@@ -47,9 +52,11 @@ flowchart LR
     P3 -->|"wheelhouse.tar and ollama-donor.tar parts"| E2
 ```
 
+D2 is an external store, not an internal one: the `build-deps-v1` release assets are hosted on GitHub, so publishing (P2) writes out to GitHub and retrieval (P3) reads back from it.
+
 ## 3. Entity–relationship diagram
 
-The repo's real data model is the release and its assets — the only persisted dependency records:
+The repo's real data model is the release and its assets — the only persisted dependency records. `RELEASE` and `RELEASE_ASSET` are records of the **GitHub-hosted** `build-deps-v1` release; they are not files stored in the repo's git tree:
 
 ```mermaid
 erDiagram
@@ -77,4 +84,5 @@ erDiagram
 - OBSERVED (cross-repo): `build-wheelhouse.sh` (in lampy-single) rebuilds the wheelhouse from PyPI via `pip download` (cp310, manylinux x86_64, pinned `wheelhouse-packages.txt`); `vendor-ollama.sh` re-extracts `ollama-donor/` byte-identical from pinned `ollama/ollama:latest@sha256:da6e0dc5651df159e45686fd663c4dbe1624a52c44d7280eeac1551d8f865532`.
 - OBSERVED (local checkout only, not GitHub state): `~/workspace/lampy-deps` holds uncommitted staging artifacts (`ollama-donor.tar.part00`–`part03`, `wheelhouse.tar.part00`–`part02`, `chunks/`, `stage/`, `ollama-img`, `ollama-root`) — working material for the release, not part of the repo. GitHub is the source of truth for this doc.
 - INFERRED: the release tarballs expand to exactly the `wheelhouse/` and `ollama-donor/` directories the lampy-single Dockerfile `COPY`s. Strong name/type match (tar names → dir names → Dockerfile paths), but the expansion step is stated nowhere observed.
+- CORRECTED (2026-12-18, diagram audit Appendix A §5): GitHub is now drawn as the external hosting system for the `build-deps-v1` release — staging-out (publish) and retrieval (release downloads, repo description) route through GitHub in the context diagram, and DFD store D2 is placed as an external store on GitHub rather than an internal store. No hosting account for the release is asserted; the audit left that UNVERIFIED.
 - INFERRED: the direct E3→S0 flow in the context diagram — the wheels/binaries reached the release via Kit's staging scripts (observed in lampy-single), not by a direct upstream-to-repo transfer; the DFD's P1 shows the honest path.
