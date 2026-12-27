@@ -1,6 +1,6 @@
 # lampy-deps
 
-Build dependencies for the [Lampy](https://github.com/cosbykit-afk/lampy-single)
+Build dependencies for the [Lampy](https://github.com/kitcosby/lampy-single)
 forum stack: an offline Python wheelhouse and a vendored Ollama distribution.
 These are the two large build inputs the `lampy-single` Dockerfile expects in
 its build context (as `wheelhouse/` and `ollama-donor/`). They live here
@@ -12,6 +12,14 @@ both archives are split into parts.
 All files are on the
 [build-deps-v1 release](https://github.com/cosbykit-afk/lampy-deps/releases/tag/build-deps-v1)
 (7 assets, ~8.4 GB total).
+
+> **Hosting note (2026-12-27):** the parts currently sit on the
+> legacy cosbykit-afk mirror of this repository, because that is
+> where they were published and they remain publicly downloadable
+> there. This repository is the canonical home, but its own
+> `build-deps-v1` release is still empty — mirroring the assets
+> here is tracked as an open item. Until that happens, the link
+> above is the working download.
 
 | Archive | Parts | Size | MD5 |
 |---|---|---|---|
@@ -70,7 +78,8 @@ docker build -t lampy-single .
 
 ## Build status (2026-09-28)
 
-- **Release `build-deps-v1`: COMPLETE** — all 7 parts uploaded and
+- **Release `build-deps-v1`: COMPLETE** — all 7 parts uploaded (to
+  the legacy cosbykit-afk mirror; see the hosting note above) and
   checksums verified against the published digests above.
 - The `lampy-single` Docker image (`kitcosby/lampy-single:windows-1.0.0`)
   was built from exactly these dependencies.
@@ -81,8 +90,11 @@ docker build -t lampy-single .
   digests. If a download is corrupt you'll find out at the `md5sum` step;
   re-download the parts and try again.
 - **An empty `build-deps-v1` release also exists on
-  [lampy-single](https://github.com/cosbykit-afk/lampy-single/releases/tag/build-deps-v1)**
-  — that's a leftover, ignore it; the real files are here.
+  [lampy-single](https://github.com/kitcosby/lampy-single/releases/tag/build-deps-v1)**
+  — that's a leftover, ignore it.
+- **This repo's own `build-deps-v1` release is empty** — the parts
+  have not been mirrored from the legacy account yet (see the
+  hosting note under the release section).
 
 ## License
 
